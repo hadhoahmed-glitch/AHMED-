@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AHMED GAMMING | منصة الألعاب والتحدي السريع</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #070b14;
+      color: #f8fafc;
+      font-family: 'Cairo', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .brand-font {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 1.5px;
+    }
+
+    /* Game Arena Container */
+    #game-viewport {
+      position: relative;
+      width: 100%;
+      height: 76vh;
+      min-height: 460px;
+      max-height: 760px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(14, 165, 233, 0.22);
+      background: linear-gradient(180deg, #0ea5e9 0%, #1e293b 100%);
+      touch-action: none;
+    }
+
+    #game-viewport canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* Arcade Tactile Buttons */
+    .arcade-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .arcade-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(3px) scale(0.96);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    /* Glass Overlay Panels */
+    .hud-glass {
+      background: rgba(9, 15, 28, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    @keyframes pulseNeon {
+      0%, 100% { box-shadow: 0 0 18px rgba(56, 189, 248, 0.45); }
+      50% { box-shadow: 0 0 32px rgba(250, 204, 21, 0.65); }
+    }
+
+    .neon-glow {
+      animation: pulseNeon 2.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Gaming Portal Navbar -->
+  <header class="sticky top-0 z-40 border-b border-sky-400/20 bg-slate-950/90 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-slate-950 shadow-lg shadow-orange-500/30">
+          <i class="fa-solid fa-gamepad text-xl"></i>
+        </div>
+        <div>
+          <h1 class="brand-font text-lg sm:text-2xl font-black bg-gradient-to-r from-amber-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">
+            AHMED GAMMING
+          </h1>
+          <p class="text-[11px] font-bold text-slate-400">منصة الجري والتحدي السريع • 3D</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hud-glass flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-black text-amber-300">
+          <i class="fa-solid fa-coins text-amber-400"></i>
+          <span>الرصيد: <span id="wallet-coins">0</span></span>
+        </div>
+        <div class="hud-glass flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-black text-sky-300">
+          <i class="fa-solid fa-trophy text-sky-400"></i>
+          <span>أعلى سكور: <span id="best-score-nav">0</span></span>
+        </div>
+        <button id="player-auth-btn" onclick="openPlayerAuthModal()" class="arcade-btn rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-black text-emerald-300">
+          <i class="fa-solid fa-user"></i> <span id="player-nav-label">تسجيل الدخول</span>
+        </button>
+        <button id="admin-nav-btn" onclick="openAdminGate()" class="arcade-btn rounded-xl border border-amber-400/40 bg-amber-400/15 px-3 py-2 text-xs font-black text-amber-300">
+          <i class="fa-solid fa-shield-halved"></i> <span id="admin-nav-label">الأدمن</span>
+        </button>
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="arcade-btn rounded-xl border border-white/15 bg-slate-800 px-3 py-2 text-xs font-black text-emerald-300" title="تفعيل أو كتم الصوت">
+          <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Portal & Game Section -->
+  <main class="mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- AI Coach Live Banner -->
+    <div class="hud-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-400/35 bg-gradient-to-l from-purple-950/50 via-slate-900/80 to-sky-950/50 p-3.5">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-sky-400 text-slate-950 shadow-lg">
+          <i class="fa-solid fa-robot text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-black text-purple-300">مدرب AHMED GAMMING الذكي (AI)</span>
+            <span id="ai-mode-badge" class="rounded-full bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-200 border border-purple-400/30">مساعد نشط</span>
+          </div>
+          <p id="ai-coach-message" class="mt-0.5 text-xs sm:text-sm font-bold text-slate-200">
+            أهلاً بك يا بطل! ابدأ الجري وهحلل لعبك وأديك نصايح وتحديات ذكية فورية.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleAIPilot()" id="ai-autopilot-btn" class="arcade-btn rounded-xl border border-sky-400/40 bg-sky-500/20 px-3.5 py-2 text-xs font-black text-sky-200">
+          <i class="fa-solid fa-microchip"></i> وضع AI المساعد: إيقاف
+        </button>
+        <button type="button" onclick="askAICoachTip('تحفيز ونصيحة سريعة للاعب')" class="arcade-btn rounded-xl bg-purple-500 px-3.5 py-2 text-xs font-black text-white">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> اسأل الـ AI
+        </button>
+      </div>
+    </div>
+
+    <!-- Character Skin Selector Bar -->
+    <div class="hud-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-200">
+        <i class="fa-solid fa-shirt text-sky-400"></i>
+        <span>اختر شخصية البطل في AHMED GAMMING:</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="selectRunnerSkin('blue')" id="skin-blue" class="arcade-btn rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-black text-slate-950">
+          أحمد الأزرق (مجاني)
+        </button>
+        <button type="button" onclick="selectRunnerSkin('gold')" id="skin-gold" class="arcade-btn rounded-xl bg-slate-800 border border-amber-400/40 px-3.5 py-1.5 text-xs font-extrabold text-amber-300">
+          البطل الذهبي (50 عملة)
+        </button>
+        <button type="button" onclick="selectRunnerSkin('neon')" id="skin-neon" class="arcade-btn rounded-xl bg-slate-800 border border-emerald-400/40 px-3.5 py-1.5 text-xs font-extrabold text-emerald-300">
+          النينجا الأخضر (120 عملة)
+        </button>
+      </div>
+    </div>
+
+    <!-- 3D Endless Runner Viewport -->
+    <div id="game-viewport">
+      <!-- Top Live HUD inside Canvas -->
+      <div class="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
+        <div class="hud-glass rounded-2xl px-4 py-2 text-right">
+          <div class="text-[10px] font-bold text-slate-400">السكور الحالي</div>
+          <div id="hud-score" class="brand-font text-lg sm:text-2xl font-black text-white">00000</div>
+        </div>
+
+        <div class="hud-glass rounded-2xl px-4 py-2 text-center">
+          <div class="text-[10px] font-bold text-slate-400">السرعة</div>
+          <div id="hud-speed" class="text-sm sm:text-base font-black text-emerald-300">1.0x</div>
+        </div>
+
+        <div class="hud-glass rounded-2xl px-4 py-2 text-left">
+          <div class="text-[10px] font-bold text-slate-400">العملات</div>
+          <div class="brand-font text-lg sm:text-2xl font-black text-amber-300">
+            <i class="fa-solid fa-coins text-sm"></i> <span id="hud-coins">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start / Game Over Overlay Screen -->
+      <div id="overlay-screen" class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/75 p-6 text-center backdrop-blur-md">
+        <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/15 px-4 py-1 text-xs font-black text-amber-300">
+          <i class="fa-solid fa-bolt"></i> الإصدار الرسمي السريع • مدعوم بالـ AI
+        </div>
+        <h2 id="overlay-title" class="brand-font text-3xl sm:text-5xl font-black text-white drop-shadow-lg">
+          AHMED GAMMING
+        </h2>
+        <p id="overlay-subtitle" class="mt-2 max-w-md text-sm sm:text-base font-bold text-slate-300">
+          اجري بأقصى سرعة، تفادى القطارات والحواجز، واجمع العملات الذهبية! استخدم الأسهم أو اسحب بإصبعك يمين وشمال وفوق وتحت.
+        </p>
+
+        <div id="final-stats-box" class="hidden mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-slate-900/90 px-6 py-3">
+          <div>
+            <div class="text-xs text-slate-400">السكور</div>
+            <div id="final-score" class="brand-font text-xl font-black text-sky-300">0</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">عملات الجولة</div>
+            <div id="final-coins" class="brand-font text-xl font-black text-amber-300">0</div>
+          </div>
+        </div>
+
+        <button type="button" onclick="startGame()" class="arcade-btn neon-glow mt-6 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 px-8 py-4 text-base sm:text-lg font-black text-slate-950">
+          <i class="fa-solid fa-play ml-2"></i> <span id="start-btn-text">ابدأ اللعب الآن</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- External Touch / Click Control Bar (Outside Game Canvas) -->
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+      <button type="button" onclick="handleControl('right')" class="arcade-btn flex items-center gap-2 rounded-2xl border border-sky-400/40 bg-slate-900 px-5 py-3.5 text-sm font-black text-sky-300">
+        <i class="fa-solid fa-arrow-right"></i> يمين
+      </button>
+      <button type="button" onclick="handleControl('up')" class="arcade-btn flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/20 px-6 py-3.5 text-sm font-black text-emerald-300">
+        <i class="fa-solid fa-arrow-up"></i> قفز
+      </button>
+      <button type="button" onclick="handleControl('down')" class="arcade-btn flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/20 px-6 py-3.5 text-sm font-black text-amber-300">
+        <i class="fa-solid fa-arrow-down"></i> انزلاق
+      </button>
+      <button type="button" onclick="handleControl('left')" class="arcade-btn flex items-center gap-2 rounded-2xl border border-sky-400/40 bg-slate-900 px-5 py-3.5 text-sm font-black text-sky-300">
+        شمال <i class="fa-solid fa-arrow-left"></i>
+      </button>
+    </div>
+
+    <!-- Saved Missions & Daily Challenges Section -->
+    <section class="hud-glass rounded-3xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <div>
+          <h3 class="text-lg font-black text-white"><i class="fa-solid fa-list-check text-emerald-400 ml-1"></i> مهامك المحفوظة وتحديات AHMED GAMMING</h3>
+          <p class="text-xs text-slate-400">أكمل المهام التلقائية أو أضف مهامك الخاصة واحصل على مكافآت عملات محفوظة في حسابك</p>
+        </div>
+        <button type="button" onclick="generateAIMission()" class="arcade-btn rounded-xl bg-gradient-to-r from-purple-500 to-sky-500 px-4 py-2 text-xs font-black text-slate-950">
+          <i class="fa-solid fa-robot"></i> توليد مهمة ذكية بالـ AI
+        </button>
+      </div>
+
+      <!-- Custom Task Form -->
+      <form id="custom-task-form" class="flex flex-wrap gap-2">
+        <input id="custom-task-input" type="text" required placeholder="اكتب مهمة جديدة لحفظها (مثال: الوصول لسكور 500 بدون خسارة)..." class="flex-1 min-w-[220px] rounded-xl border border-white/15 bg-slate-950/90 px-4 py-2.5 text-xs sm:text-sm text-white outline-none focus:border-emerald-400" />
+        <button type="submit" class="arcade-btn rounded-xl bg-emerald-500 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950">
+          <i class="fa-solid fa-plus"></i> حفظ المهمة
+        </button>
+      </form>
+
+      <div id="missions-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- Game Instructions Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+      <div class="hud-glass rounded-2xl p-4 text-center">
+        <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300">
+          <i class="fa-solid fa-arrows-left-right"></i>
+        </div>
+        <h3 class="text-sm font-black text-white">تغيير المسار</h3>
+        <p class="mt-1 text-xs text-slate-400">تنقل بسرعة بين 3 مسارات لتفادي القطارات والحواجز المفاجئة.</p>
+      </div>
+      <div class="hud-glass rounded-2xl p-4 text-center">
+        <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
+          <i class="fa-solid fa-person-running"></i>
+        </div>
+        <h3 class="text-sm font-black text-white">القفز والانزلاق</h3>
+        <p class="mt-1 text-xs text-slate-400">اقفز فوق الحواجز المنخفضة أو انزلق تحت الحواجز العالية بمرونة.</p>
+      </div>
+      <div class="hud-glass rounded-2xl p-4 text-center">
+        <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
+          <i class="fa-solid fa-coins"></i>
+        </div>
+        <h3 class="text-sm font-black text-white">تجميع العملات</h3>
+        <p class="mt-1 text-xs text-slate-400">اجمع العملات الذهبية لفتح شخصيات جديدة في AHMED GAMMING.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Banner -->
+  <div id="game-toast" class="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-24 rounded-2xl border border-sky-400/50 bg-slate-950/95 px-5 py-3 text-xs sm:text-sm font-black text-white opacity-0 shadow-2xl transition-all duration-300"></div>
+
+  <!-- Player Login / Register Modal -->
+  <div id="player-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md">
+    <div class="hud-glass w-full max-w-md rounded-3xl p-6">
+      <div class="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
+        <h4 class="text-lg font-black text-white"><i class="fa-solid fa-user-astronaut text-emerald-400 ml-1"></i> حساب اللاعب وحفظ البيانات</h4>
+        <button type="button" onclick="closeModal('player-auth-modal')" class="arcade-btn rounded-xl bg-rose-500/20 px-3 py-1 text-rose-300">✕</button>
+      </div>
+
+      <div id="player-profile-view" class="hidden space-y-4">
+        <div class="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 space-y-1">
+          <div class="text-xs text-emerald-300 font-bold">مسجل الدخول حالياً</div>
+          <div id="profile-player-name" class="text-lg font-black text-white"></div>
+          <div id="profile-player-phone" class="text-xs font-bold text-slate-300"></div>
+        </div>
+        <button type="button" onclick="logoutPlayer()" class="arcade-btn w-full rounded-xl bg-rose-500 py-2.5 text-sm font-black text-white">
+          تسجيل الخروج من الحساب
+        </button>
+      </div>
+
+      <div id="player-auth-forms">
+        <div class="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-900 p-1">
+          <button type="button" id="tab-p-login" onclick="switchPlayerAuthTab('login')" class="arcade-btn rounded-lg bg-emerald-500 py-2 text-xs font-black text-slate-950">تسجيل دخول</button>
+          <button type="button" id="tab-p-reg" onclick="switchPlayerAuthTab('register')" class="arcade-btn rounded-lg py-2 text-xs font-extrabold text-slate-300">حساب جديد</button>
+        </div>
+
+        <form id="player-login-form" class="space-y-3">
+          <input id="p-login-phone" type="text" required placeholder="اسم المستخدم أو رقم الموبايل" class="w-full rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+          <input id="p-login-pass" type="password" required placeholder="كلمة المرور" class="w-full rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+          <button type="submit" class="arcade-btn w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-black text-slate-950">دخول واسترجاع البيانات</button>
+        </form>
+
+        <form id="player-register-form" class="hidden space-y-3">
+          <input id="p-reg-name" type="text" required placeholder="اسم البطل في اللعبة" class="w-full rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400" />
+          <input id="p-reg-phone" type="text" required placeholder="رقم الموبايل أو المعرف" class="w-full rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400" />
+          <input id="p-reg-pass" type="password" required minlength="4" placeholder="كلمة المرور" class="w-full rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400" />
+          <button type="submit" class="arcade-btn w-full rounded-xl bg-sky-400 py-2.5 text-sm font-black text-slate-950">إنشاء وحفظ الحساب</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Password Gate Modal -->
+  <div id="admin-gate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md">
+    <div class="hud-glass w-full max-w-sm rounded-3xl p-6">
+      <div class="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
+        <h4 class="text-lg font-black text-amber-300"><i class="fa-solid fa-lock ml-1"></i> دخول لوحة الأدمن</h4>
+        <button type="button" onclick="closeModal('admin-gate-modal')" class="arcade-btn rounded-xl bg-rose-500/20 px-3 py-1 text-rose-300">✕</button>
+      </div>
+      <form id="admin-gate-form" class="space-y-3">
+        <input id="admin-password-input" type="password" required placeholder="أدخل كلمة سر الأدمن" class="w-full rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400" />
+        <button type="submit" class="arcade-btn w-full rounded-xl bg-amber-400 py-2.5 text-sm font-black text-slate-950">فتح لوحة التحكم</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard Modal -->
+  <div id="admin-dashboard-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md">
+    <div class="hud-glass max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <h4 class="text-lg font-black text-amber-300"><i class="fa-solid fa-shield-halved ml-1"></i> لوحة تحكم الأدمن - AHMED GAMMING</h4>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="logoutAdmin()" class="arcade-btn rounded-xl bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-300">تسجيل خروج</button>
+          <button type="button" onclick="closeModal('admin-dashboard-modal')" class="arcade-btn rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white">✕</button>
+        </div>
+      </div>
+
+      <!-- Admin Quick Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5">
+          <div class="text-xs text-slate-400">إجمالي اللاعبين المسجلين</div>
+          <div id="adm-total-users" class="brand-font text-2xl font-black text-sky-300 mt-1">0</div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5">
+          <div class="text-xs text-slate-400">السرعة الأساسية للعبة</div>
+          <div class="mt-1 flex items-center gap-2">
+            <input id="adm-speed-input" type="number" step="0.05" min="0.2" max="1.2" class="w-20 rounded-lg border border-white/15 bg-slate-950 px-2 py-1 text-xs text-white" />
+            <button type="button" onclick="adminUpdateSpeed()" class="arcade-btn rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-black text-slate-950">تحديث</button>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5">
+          <div class="text-xs text-slate-400">مكافأة عملات فورية</div>
+          <button type="button" onclick="adminGrantCoins(200)" class="arcade-btn mt-1 w-full rounded-lg bg-amber-400 py-1.5 text-xs font-black text-slate-950">
+            +200 عملة للحساب الحالي
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Add Global Mission -->
+      <div class="rounded-2xl border border-white/10 bg-slate-900/75 p-4 space-y-2.5">
+        <div class="text-xs font-black text-emerald-300">إضافة مهمة رسمية للاعبين</div>
+        <div class="flex flex-wrap gap-2">
+          <input id="adm-mission-title" type="text" placeholder="عنوان المهمة (مثال: اجمع 30 عملة)" class="flex-1 min-w-[180px] rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white" />
+          <input id="adm-mission-reward" type="number" value="50" min="5" max="1000" class="w-24 rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs text-amber-300" />
+          <button type="button" onclick="adminAddMission()" class="arcade-btn rounded-xl bg-sky-400 px-4 py-2 text-xs font-black text-slate-950">نشر المهمة</button>
+        </div>
+      </div>
+
+      <!-- Registered Players Database List -->
+      <div class="space-y-2">
+        <div class="text-xs font-black text-slate-300">قاعدة بيانات اللاعبين المسجلين:</div>
+        <div id="adm-users-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-white/10 bg-slate-950/90 py-4 text-center text-xs font-bold text-slate-400">
+    <span class="brand-font text-sky-300">AHMED GAMMING</span> • جميع الحقوق محفوظة © 2026
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. PERSISTENT ACCOUNTS, MISSIONS & ADMIN AUTH (10102009)
+    // =========================================================================
+    const ADMIN_SECRET_HASH = "e2f1bd6c751908e4532b2d56e989e8c3d79e728b51ec04fb234a399e9b0a629b";
+    const DEFAULT_MISSIONS = [
+      { id: "m1", title: "اجمع 15 عملة ذهبية في جولة واحدة", type: "coins", target: 15, progress: 0, reward: 40, completed: false, claimed: false },
+      { id: "m2", title: "سجل سكور 350 نقطة في الجري", type: "score", target: 350, progress: 0, reward: 60, completed: false, claimed: false },
+      { id: "m3", title: "اقفز 10 مرات لتفادي الحواجز", type: "jumps", target: 10, progress: 0, reward: 30, completed: false, claimed: false }
+    ];
+
+    let usersDB = JSON.parse(localStorage.getItem("ag_users_db")) || [];
+    let currentUserPhone = localStorage.getItem("ag_current_user") || null;
+    let isAdminLogged = sessionStorage.getItem("ag_admin_auth") === "true";
+
+    let savedStats = JSON.parse(localStorage.getItem("ahmed_gamming_save")) || {
+      coins: 0,
+      bestScore: 0,
+      unlockedSkins: ["blue"],
+      activeSkin: "blue",
+      missions: JSON.parse(JSON.stringify(DEFAULT_MISSIONS)),
+      baseSpeed: 0.42
+    };
+
+    if (!savedStats.missions) {
+      savedStats.missions = JSON.parse(JSON.stringify(DEFAULT_MISSIONS));
+    }
+
+    let soundEnabled = true;
+    let synth = null;
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function showGameToast(msg) {
+      const el = document.getElementById("game-toast");
+      el.textContent = msg;
+      el.classList.remove("translate-y-24", "opacity-0");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.add("translate-y-24", "opacity-0");
+      }, 3000);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function saveProgress() {
+      localStorage.setItem("ahmed_gamming_save", JSON.stringify(savedStats));
+      if (currentUserPhone) {
+        const idx = usersDB.findIndex(u => u.phone === currentUserPhone);
+        if (idx >= 0) {
+          usersDB[idx].data = JSON.parse(JSON.stringify(savedStats));
+          localStorage.setItem("ag_users_db", JSON.stringify(usersDB));
+        }
+      }
+      updateTopBarStats();
+      renderMissions();
+    }
+
+    function updateTopBarStats() {
+      document.getElementById("wallet-coins").textContent = savedStats.coins;
+      document.getElementById("best-score-nav").textContent = Math.floor(savedStats.bestScore);
+
+      const user = usersDB.find(u => u.phone === currentUserPhone);
+      document.getElementById("player-nav-label").textContent = user ? user.name : "تسجيل الدخول";
+      document.getElementById("admin-nav-label").textContent = isAdminLogged ? "لوحة الأدمن" : "الأدمن";
+      updateSkinButtonsUI();
+    }
+
+    // Player Login & Registration
+    function openPlayerAuthModal() {
+      const user = usersDB.find(u => u.phone === currentUserPhone);
+      const profView = document.getElementById("player-profile-view");
+      const authForms = document.getElementById("player-auth-forms");
+      if (user) {
+        profView.classList.remove("hidden");
+        authForms.classList.add("hidden");
+        document.getElementById("profile-player-name").textContent = user.name;
+        document.getElementById("profile-player-phone").textContent = `المعرف: ${user.phone} • العملات المحفوظة: ${savedStats.coins}`;
+      } else {
+        profView.classList.add("hidden");
+        authForms.classList.remove("hidden");
+      }
+      openModal("player-auth-modal");
+    }
+
+    function switchPlayerAuthTab(mode) {
+      const lForm = document.getElementById("player-login-form");
+      const rForm = document.getElementById("player-register-form");
+      const tabL = document.getElementById("tab-p-login");
+      const tabR = document.getElementById("tab-p-reg");
+      if (mode === "login") {
+        lForm.classList.remove("hidden");
+        rForm.classList.add("hidden");
+        tabL.className = "arcade-btn rounded-lg bg-emerald-500 py-2 text-xs font-black text-slate-950";
+        tabR.className = "arcade-btn rounded-lg py-2 text-xs font-extrabold text-slate-300";
+      } else {
+        lForm.classList.add("hidden");
+        rForm.classList.remove("hidden");
+        tabR.className = "arcade-btn rounded-lg bg-sky-400 py-2 text-xs font-black text-slate-950";
+        tabL.className = "arcade-btn rounded-lg py-2 text-xs font-extrabold text-slate-300";
+      }
+    }
+
+    document.getElementById("player-register-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const name = document.getElementById("p-reg-name").value.trim();
+      const phone = document.getElementById("p-reg-phone").value.trim();
+      const pass = document.getElementById("p-reg-pass").value;
+      const passHash = await sha256Hex(pass);
+
+      const existing = usersDB.findIndex(u => u.phone === phone);
+      if (existing >= 0) {
+        usersDB[existing].name = name;
+        usersDB[existing].passHash = passHash;
+        usersDB[existing].data = JSON.parse(JSON.stringify(savedStats));
+      } else {
+        usersDB.push({
+          name,
+          phone,
+          passHash,
+          data: JSON.parse(JSON.stringify(savedStats))
+        });
+      }
+
+      currentUserPhone = phone;
+      localStorage.setItem("ag_users_db", JSON.stringify(usersDB));
+      localStorage.setItem("ag_current_user", phone);
+      closeModal("player-auth-modal");
+      e.target.reset();
+      updateTopBarStats();
+      showGameToast(`✅ تم حفظ حسابك (${name}) وبياناتك بنجاح!`);
+    });
+
+    document.getElementById("player-login-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const phone = document.getElementById("p-login-phone").value.trim();
+      const pass = document.getElementById("p-login-pass").value;
+      const passHash = await sha256Hex(pass);
+
+      const found = usersDB.find(u => u.phone === phone && u.passHash === passHash);
+      if (!found) {
+        showGameToast("❌ بيانات الدخول غير صحيحة");
+        return;
+      }
+
+      currentUserPhone = found.phone;
+      localStorage.setItem("ag_current_user", found.phone);
+      if (found.data) {
+        savedStats = found.data;
+        localStorage.setItem("ahmed_gamming_save", JSON.stringify(savedStats));
+      }
+      applyPlayerSkinColors();
+      updateTopBarStats();
+      renderMissions();
+      closeModal("player-auth-modal");
+      e.target.reset();
+      showGameToast(`👋 أهلاً بعودتك يا ${found.name}! تم استرجاع عملاتك ومهامك`);
+    });
+
+    function logoutPlayer() {
+      currentUserPhone = null;
+      localStorage.removeItem("ag_current_user");
+      closeModal("player-auth-modal");
+      updateTopBarStats();
+      showGameToast("تم تسجيل الخروج");
+    }
+
+    // Admin Gate & Dashboard (Password: 10102009)
+    function openAdminGate() {
+      if (isAdminLogged) {
+        renderAdminDashboard();
+        openModal("admin-dashboard-modal");
+      } else {
+        openModal("admin-gate-modal");
+      }
+    }
+
+    document.getElementById("admin-gate-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const val = document.getElementById("admin-password-input").value;
+      const hash = await sha256Hex(val);
+      if (hash !== ADMIN_SECRET_HASH) {
+        showGameToast("❌ كلمة سر الأدمن غير صحيحة");
+        return;
+      }
+      isAdminLogged = true;
+      sessionStorage.setItem("ag_admin_auth", "true");
+      document.getElementById("admin-password-input").value = "";
+      closeModal("admin-gate-modal");
+      updateTopBarStats();
+      renderAdminDashboard();
+      openModal("admin-dashboard-modal");
+      showGameToast("🔓 تم فتح لوحة تحكم الأدمن");
+    });
+
+    function logoutAdmin() {
+      isAdminLogged = false;
+      sessionStorage.removeItem("ag_admin_auth");
+      closeModal("admin-dashboard-modal");
+      updateTopBarStats();
+      showGameToast("تم تسجيل خروج الأدمن");
+    }
+
+    function renderAdminDashboard() {
+      document.getElementById("adm-total-users").textContent = usersDB.length;
+      document.getElementById("adm-speed-input").value = savedStats.baseSpeed || 0.42;
+      const list = document.getElementById("adm-users-list");
+      if (!usersDB.length) {
+        list.innerHTML = `<p class="text-xs text-slate-400">لا يوجد لاعبون مسجلون بعد.</p>`;
+        return;
+      }
+      list.innerHTML = usersDB.map(u => `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/80 px-4 py-2.5 text-xs">
+          <strong class="text-white">${u.name}</strong>
+          <span class="text-sky-300 font-bold">${u.phone}</span>
+          <span class="text-amber-300 font-black">العملات: ${u.data?.coins ?? 0} • السكور: ${Math.floor(u.data?.bestScore ?? 0)}</span>
+        </div>
+      `).join("");
+    }
+
+    function adminUpdateSpeed() {
+      const val = parseFloat(document.getElementById("adm-speed-input").value);
+      if (val >= 0.2 && val <= 1.2) {
+        savedStats.baseSpeed = val;
+        baseSpeed = val;
+        saveProgress();
+        showGameToast(`✅ تم تعديل سرعة اللعبة إلى ${val}`);
+      }
+    }
+
+    function adminGrantCoins(amount) {
+      savedStats.coins += amount;
+      saveProgress();
+      renderAdminDashboard();
+      showGameToast(`🪙 تمت إضافة +${amount} عملة بنجاح`);
+    }
+
+    function adminAddMission() {
+      const title = document.getElementById("adm-mission-title").value.trim();
+      const reward = parseInt(document.getElementById("adm-mission-reward").value, 10) || 50;
+      if (!title) return;
+      savedStats.missions.unshift({
+        id: "adm_" + Date.now(),
+        title,
+        type: "custom",
+        target: 1,
+        progress: 0,
+        reward,
+        completed: false,
+        claimed: false
+      });
+      document.getElementById("adm-mission-title").value = "";
+      saveProgress();
+      showGameToast("✅ تم نشر وحفظ المهمة للاعبين");
+    }
+
+    // =========================================================================
+    // 2. SAVED MISSIONS SYSTEM (AUTO + CUSTOM + AI GENERATED)
+    // =========================================================================
+    function updateMissionProgress(type, value, isCumulative = false) {
+      let changed = false;
+      savedStats.missions.forEach(m => {
+        if (m.completed || m.type !== type) return;
+        m.progress = isCumulative ? m.progress + value : Math.max(m.progress, value);
+        if (m.progress >= m.target) {
+          m.progress = m.target;
+          m.completed = true;
+          showGameToast(`🎉 اكتملت مهمة: ${m.title}! استلم مكافأتك`);
+        }
+        changed = true;
+      });
+      if (changed) saveProgress();
+    }
+
+    function claimMissionReward(id) {
+      const m = savedStats.missions.find(item => item.id === id);
+      if (!m || !m.completed || m.claimed) return;
+      m.claimed = true;
+      savedStats.coins += m.reward;
+      playSFX("coin");
+      saveProgress();
+      showGameToast(`🪙 حصلت على +${m.reward} عملة مكافأة!`);
+    }
+
+    function completeCustomMission(id) {
+      const m = savedStats.missions.find(item => item.id === id);
+      if (!m || m.completed) return;
+      m.progress = m.target;
+      m.completed = true;
+      saveProgress();
+      showGameToast("✅ تم إنجاز المهمة المحفوظة!");
+    }
+
+    function deleteMission(id) {
+      savedStats.missions = savedStats.missions.filter(m => m.id !== id);
+      saveProgress();
+    }
+
+    document.getElementById("custom-task-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const title = document.getElementById("custom-task-input").value.trim();
+      if (!title) return;
+      savedStats.missions.unshift({
+        id: "task_" + Date.now(),
+        title,
+        type: "custom",
+        target: 1,
+        progress: 0,
+        reward: 25,
+        completed: false,
+        claimed: false
+      });
+      document.getElementById("custom-task-input").value = "";
+      saveProgress();
+      showGameToast("📌 تم حفظ المهمة في قائمتك");
+    });
+
+    function renderMissions() {
+      const wrap = document.getElementById("missions-list");
+      if (!wrap) return;
+      wrap.innerHTML = savedStats.missions.map(m => {
+        const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+        return `
+          <div class="rounded-2xl border border-white/10 bg-slate-900/75 p-3.5 flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs sm:text-sm font-black text-white">${m.title}</div>
+                <div class="text-[11px] font-bold text-amber-300 mt-0.5"><i class="fa-solid fa-coins"></i> المكافأة: ${m.reward} عملة</div>
+              </div>
+              <button type="button" onclick="deleteMission('${m.id}')" class="text-xs text-slate-500 hover:text-rose-400" title="حذف">✕</button>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="text-slate-400">التقدم: ${Math.floor(m.progress)} / ${m.target}</span>
+              ${m.claimed
+                ? `<span class="text-emerald-400"><i class="fa-solid fa-check-double"></i> تم الاستلام</span>`
+                : m.completed
+                  ? `<button type="button" onclick="claimMissionReward('${m.id}')" class="arcade-btn rounded-lg bg-amber-400 px-3 py-1 text-slate-950 font-black">استلم +${m.reward}</button>`
+                  : m.type === "custom"
+                    ? `<button type="button" onclick="completeCustomMission('${m.id}')" class="arcade-btn rounded-lg bg-sky-500/20 border border-sky-400/40 px-2.5 py-1 text-sky-300">تم الإنجاز</button>`
+                    : `<span class="text-sky-300">جاري التحدي...</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 3. AI COACH & AI AUTO-DODGE ASSISTANT (GEMINI API)
+    // =========================================================================
+    let aiAssistActive = false;
+
+    function toggleAIPilot() {
+      aiAssistActive = !aiAssistActive;
+      const btn = document.getElementById("ai-autopilot-btn");
+      btn.innerHTML = aiAssistActive
+        ? `<i class="fa-solid fa-microchip animate-pulse"></i> وضع AI المساعد: مفعل`
+        : `<i class="fa-solid fa-microchip"></i> وضع AI المساعد: إيقاف`;
+      btn.className = aiAssistActive
+        ? "arcade-btn rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-black text-slate-950"
+        : "arcade-btn rounded-xl border border-sky-400/40 bg-sky-500/20 px-3.5 py-2 text-xs font-black text-sky-200";
+      showGameToast(aiAssistActive ? "🤖 تم تفعيل المساعد الذكي لتفادي الحواجز تلقائياً!" : "تم إيقاف وضع AI المساعد");
+    }
+
+    async function callGeminiAI(userPrompt) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: {
+          parts: [{ text: "أنت مدرب ذكي مرح باللهجة المصرية داخل لعبة الجري السريع AHMED GAMMING. رد بجملة واحدة قصيرة ومشجعة ومفيدة للاعب بدون أي تنسيق معقد." }]
+        }
+      };
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error("API busy");
+          const data = await res.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (reply) return reply.trim();
+        } catch (err) {
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        }
+      }
+      return "ركز في المسارات اللي قدامك، القفز في الوقت الصح بيفتحلك طريق للعملات الذهبية!";
+    }
+
+    async function askAICoachTip(contextText) {
+      const msgEl = document.getElementById("ai-coach-message");
+      msgEl.textContent = "🤖 الذكاء الاصطناعي يحلل أداءك الآن...";
+      const tip = await callGeminiAI(
+        `${contextText}. رصيد اللاعب ${savedStats.coins} عملة وأعلى سكور ${Math.floor(savedStats.bestScore)}.`
+      );
+      msgEl.textContent = tip;
+    }
+
+    async function generateAIMission() {
+      showGameToast("🤖 الـ AI بيجهزلك مهمة جديدة...");
+      const targetCoins = 10 + Math.floor(Math.random() * 25);
+      const reward = targetCoins * 3;
+      const aiText = await callGeminiAI(`اكتب عنوان قصير جداً لمهمة تجميع ${targetCoins} عملة في لعبة AHMED GAMMING`);
+      savedStats.missions.unshift({
+        id: "ai_" + Date.now(),
+        title: `🤖 ${aiText.slice(0, 65)}`,
+        type: "coins",
+        target: targetCoins,
+        progress: 0,
+        reward,
+        completed: false,
+        claimed: false
+      });
+      saveProgress();
+      showGameToast("✨ تمت إضافة مهمة الـ AI لقائمتك!");
+    }
+
+    function runAIAssistLogic() {
+      if (!aiAssistActive || !isPlaying) return;
+      for (const obs of obstacles) {
+        if (obs.lane === currentLane && obs.mesh.position.z > -11 && obs.mesh.position.z < -2.2) {
+          if (obs.type === "low" && !isJumping) {
+            handleControl("up");
+            break;
+          } else if (obs.type === "high" && !isSliding) {
+            handleControl("down");
+            break;
+          } else {
+            const safeLanes = [-1, 0, 1].filter(l => {
+              return !obstacles.some(o => o.lane === l && o.mesh.position.z > -14 && o.mesh.position.z < 1);
+            });
+            if (safeLanes.length) {
+              currentLane = safeLanes[0];
+              playSFX("lane");
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. COMPLETE THREE.JS 3D ENDLESS RUNNER ENGINE
+    // =========================================================================
+    function playSFX(type) {
+      if (!soundEnabled) return;
+      try {
+        if (Tone.context.state !== "running") {
+          Tone.start();
+        }
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          synth.volume.value = -8;
+        }
+        const now = Tone.now();
+        if (type === "lane") synth.triggerAttackRelease("C5", "32n", now);
+        if (type === "jump") synth.triggerAttackRelease("G5", "16n", now);
+        if (type === "slide") synth.triggerAttackRelease("D4", "16n", now);
+        if (type === "coin") synth.triggerAttackRelease(["E6", "B6"], "32n", now);
+        if (type === "crash") synth.triggerAttackRelease(["C3", "F#2"], "8n", now);
+      } catch (err) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById("sound-icon");
+      icon.className = soundEnabled ? "fa-solid fa-volume-high" : "fa-solid fa-volume-xmark text-rose-400";
+    }
+
+    const viewport = document.getElementById("game-viewport");
+    let scene, camera, renderer;
+    let playerGroup, playerBody, playerHead, playerCap, leftLeg, rightLeg, leftArm, rightArm;
+    let groundStripes = [];
+    let obstacles = [];
+    let coinsList = [];
+
+    let isPlaying = false;
+    let score = 0;
+    let roundCoins = 0;
+    let baseSpeed = savedStats.baseSpeed || 0.42;
+    let currentSpeed = baseSpeed;
+    let currentLane = 0;
+    const LANE_WIDTH = 2.6;
+
+    let velocityY = 0;
+    let isJumping = false;
+    let isSliding = false;
+    let slideTimer = 0;
+    let runCycle = 0;
+    let spawnCooldown = 0;
+
+    const SKIN_COLORS = {
+      blue: { shirt: 0x0ea5e9, pants: 0x1e293b, cap: 0xfacc15, cost: 0 },
+      gold: { shirt: 0xfacc15, pants: 0x78350f, cap: 0xffffff, cost: 50 },
+      neon: { shirt: 0x10b981, pants: 0x064e3b, cap: 0x38bdf8, cost: 120 }
+    };
+
+    function updateSkinButtonsUI() {
+      ["blue", "gold", "neon"].forEach(skin => {
+        const btn = document.getElementById(`skin-${skin}`);
+        if (!btn) return;
+        const unlocked = savedStats.unlockedSkins.includes(skin);
+        const active = savedStats.activeSkin === skin;
+        if (active) {
+          btn.className = "arcade-btn rounded-xl bg-sky-400 px-3.5 py-1.5 text-xs font-black text-slate-950 ring-2 ring-white";
+        } else if (unlocked) {
+          btn.className = "arcade-btn rounded-xl bg-slate-800 border border-emerald-400/50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-300";
+        } else {
+          btn.className = "arcade-btn rounded-xl bg-slate-800 border border-amber-400/40 px-3.5 py-1.5 text-xs font-extrabold text-amber-300";
+        }
+      });
+    }
+
+    function selectRunnerSkin(skinKey) {
+      const cfg = SKIN_COLORS[skinKey];
+      if (!cfg) return;
+      if (!savedStats.unlockedSkins.includes(skinKey)) {
+        if (savedStats.coins < cfg.cost) {
+          showGameToast(`تحتاج ${cfg.cost} عملة لفتح هذه الشخصية!`);
+          return;
+        }
+        savedStats.coins -= cfg.cost;
+        savedStats.unlockedSkins.push(skinKey);
+        showGameToast("🎉 تم فتح الشخصية الجديدة!");
+      }
+      savedStats.activeSkin = skinKey;
+      applyPlayerSkinColors();
+      saveProgress();
+    }
+
+    function applyPlayerSkinColors() {
+      if (!playerBody) return;
+      const cfg = SKIN_COLORS[savedStats.activeSkin] || SKIN_COLORS.blue;
+      playerBody.material.color.setHex(cfg.shirt);
+      leftLeg.material.color.setHex(cfg.pants);
+      rightLeg.material.color.setHex(cfg.pants);
+      if (playerCap) playerCap.material.color.setHex(cfg.cap);
+    }
+
+    function initThreeEngine() {
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0b162c, 0.015);
+
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight;
+      camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 140);
+      camera.position.set(0, 5.2, 8.8);
+      camera.lookAt(0, 1.8, -10);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      viewport.appendChild(renderer.domElement);
+
+      const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 1.15);
+      scene.add(hemiLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(8, 18, 10);
+      scene.add(dirLight);
+
+      // 3-Lane Track Floor
+      const trackGeo = new THREE.BoxGeometry(9.4, 0.4, 150);
+      const trackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+      const trackMesh = new THREE.Mesh(trackGeo, trackMat);
+      trackMesh.position.set(0, -0.2, -60);
+      scene.add(trackMesh);
+
+      // Rails & Lane Dividers
+      [-LANE_WIDTH, 0, LANE_WIDTH].forEach(lx => {
+        const railGeo = new THREE.BoxGeometry(0.18, 0.08, 150);
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 });
+        const rail = new THREE.Mesh(railGeo, railMat);
+        rail.position.set(lx, 0.04, -60);
+        scene.add(rail);
+      });
+
+      // Moving Ground Stripes & Side Neon Pillars
+      for (let i = 0; i < 24; i++) {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(8.8, 0.05, 0.45),
+          new THREE.MeshBasicMaterial({ color: 0x334155 })
+        );
+        stripe.position.set(0, 0.02, -i * 6 + 10);
+        scene.add(stripe);
+        groundStripes.push(stripe);
+
+        [-5.6, 5.6].forEach(sideX => {
+          const pillar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.7, 4 + (i % 3) * 2.5, 1.4),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: i % 2 === 0 ? 0x0369a1 : 0x7c2d12, emissiveIntensity: 0.35 })
+          );
+          pillar.position.set(sideX, 2, -i * 6 + 10);
+          scene.add(pillar);
+          groundStripes.push(pillar);
+        });
+      }
+
+      // 3D Hero Runner Character
+      playerGroup = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xfacc15 });
+
+      playerBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.55), shirtMat);
+      playerBody.position.y = 1.45;
+      playerGroup.add(playerBody);
+
+      playerHead = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), skinMat);
+      playerHead.position.y = 2.42;
+      playerGroup.add(playerHead);
+
+      playerCap = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.25, 0.85), capMat);
+      playerCap.position.set(0, 2.82, -0.05);
+      playerGroup.add(playerCap);
+
+      leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.38), pantsMat);
+      leftLeg.position.set(-0.26, 0.45, 0);
+      playerGroup.add(leftLeg);
+
+      rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.38), pantsMat);
+      rightLeg.position.set(0.26, 0.45, 0);
+      playerGroup.add(rightLeg);
+
+      leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.3), skinMat);
+      leftArm.position.set(-0.68, 1.45, 0);
+      playerGroup.add(leftArm);
+
+      rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.3), skinMat);
+      rightArm.position.set(0.68, 1.45, 0);
+      playerGroup.add(rightArm);
+
+      scene.add(playerGroup);
+      applyPlayerSkinColors();
+
+      window.addEventListener("resize", () => {
+        if (!renderer || !camera) return;
+        const w = viewport.clientWidth;
+        const h = viewport.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    function clearEntities() {
+      obstacles.forEach(o => scene.remove(o.mesh));
+      coinsList.forEach(c => scene.remove(c.mesh));
+      obstacles = [];
+      coinsList = [];
+    }
+
+    function spawnRowEntities() {
+      const lanes = [-1, 0, 1];
+      const blockedLane = lanes[Math.floor(Math.random() * lanes.length)];
+      const randType = Math.random();
+
+      let obsType = "train";
+      let geo, mat, posY, heightBox;
+
+      if (randType < 0.38) {
+        obsType = "train";
+        geo = new THREE.BoxGeometry(1.9, 2.5, 5.2);
+        mat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.4 });
+        posY = 1.25;
+        heightBox = 2.5;
+      } else if (randType < 0.72) {
+        obsType = "low";
+        geo = new THREE.BoxGeometry(2.0, 0.95, 0.65);
+        mat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.4 });
+        posY = 0.48;
+        heightBox = 0.95;
+      } else {
+        obsType = "high";
+        geo = new THREE.BoxGeometry(2.1, 1.2, 0.65);
+        mat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x581c87, emissiveIntensity: 0.45 });
+        posY = 2.15;
+        heightBox = 1.2;
+      }
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(blockedLane * LANE_WIDTH, posY, -95);
+      scene.add(mesh);
+      obstacles.push({ mesh, lane: blockedLane, type: obsType, heightBox });
+
+      // Spawn Gold Coins on another lane
+      const coinLanes = lanes.filter(l => l !== blockedLane);
+      const chosenCoinLane = coinLanes[Math.floor(Math.random() * coinLanes.length)];
+      for (let c = 0; c < 4; c++) {
+        const coinMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.42, 0.14, 16),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.55 })
+        );
+        coinMesh.rotation.x = Math.PI / 2;
+        coinMesh.position.set(chosenCoinLane * LANE_WIDTH, 1.0, -92 - c * 2.8);
+        scene.add(coinMesh);
+        coinsList.push({ mesh: coinMesh, lane: chosenCoinLane });
+      }
+    }
+
+    function startGame() {
+      clearEntities();
+      score = 0;
+      roundCoins = 0;
+      currentLane = 0;
+      currentSpeed = savedStats.baseSpeed || 0.42;
+      velocityY = 0;
+      isJumping = false;
+      isSliding = false;
+      slideTimer = 0;
+      spawnCooldown = 0;
+
+      playerGroup.position.set(0, 0, 0);
+      playerGroup.scale.set(1, 1, 1);
+
+      document.getElementById("overlay-screen").classList.add("hidden");
+      document.getElementById("final-stats-box").classList.add("hidden");
+      isPlaying = true;
+      playSFX("jump");
+    }
+
+    function triggerGameOver() {
+      isPlaying = false;
+      playSFX("crash");
+
+      savedStats.coins += roundCoins;
+      if (score > savedStats.bestScore) {
+        savedStats.bestScore = Math.floor(score);
+      }
+      saveProgress();
+
+      document.getElementById("overlay-title").textContent = "انتهت الجولة!";
+      document.getElementById("overlay-subtitle").textContent = "اصطدمت بحاجز! اضغط للعب مرة تانية وحطم رقمك القياسي.";
+      document.getElementById("final-score").textContent = Math.floor(score);
+      document.getElementById("final-coins").textContent = roundCoins;
+      document.getElementById("start-btn-text").textContent = "العب مرة أخرى";
+
+      document.getElementById("final-stats-box").classList.remove("hidden");
+      document.getElementById("overlay-screen").classList.remove("hidden");
+
+      askAICoachTip(`اللاعب خسر بعد سكور ${Math.floor(score)} وجمع ${roundCoins} عملة`);
+    }
+
+    function handleControl(dir) {
+      if (!isPlaying) return;
+      // RTL Screen Perspective: Right button moves to +X (-1 or +1 aligned with camera)
+      if (dir === "right" && currentLane < 1) {
+        currentLane += 1;
+        playSFX("lane");
+      } else if (dir === "left" && currentLane > -1) {
+        currentLane -= 1;
+        playSFX("lane");
+      } else if (dir === "up" && !isJumping) {
+        isJumping = true;
+        isSliding = false;
+        velocityY = 0.34;
+        playerGroup.scale.y = 1;
+        playSFX("jump");
+        updateMissionProgress("jumps", 1, true);
+      } else if (dir === "down") {
+        if (isJumping) {
+          velocityY = -0.45;
+        }
+        isSliding = true;
+        slideTimer = 34;
+        playSFX("slide");
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+        if (isPlaying) e.preventDefault();
+      }
+      if (e.code === "ArrowRight" || e.code === "KeyD") handleControl("right");
+      if (e.code === "ArrowLeft" || e.code === "KeyA") handleControl("left");
+      if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") handleControl("up");
+      if (e.code === "ArrowDown" || e.code === "KeyS") handleControl("down");
+    });
+
+    // Touch Swipe Gestures on Game Viewport
+    let touchStartX = 0;
+    let touchStartY = 0;
+    viewport.addEventListener("touchstart", e => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    viewport.addEventListener("touchend", e => {
+      if (!isPlaying) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
+        handleControl(dx > 0 ? "right" : "left");
+      } else if (Math.abs(dy) > 28) {
+        handleControl(dy < 0 ? "up" : "down");
+      }
+    }, { passive: true });
+
+    function animateGameLoop() {
+      requestAnimationFrame(animateGameLoop);
+
+      if (isPlaying) {
+        currentSpeed = Math.min(1.05, currentSpeed + 0.00012);
+        score += currentSpeed * 1.4;
+        updateMissionProgress("score", score, false);
+
+        document.getElementById("hud-score").textContent = String(Math.floor(score)).padStart(5, "0");
+        document.getElementById("hud-speed").textContent = `${(currentSpeed / 0.42).toFixed(1)}x`;
+        document.getElementById("hud-coins").textContent = roundCoins;
+
+        // Track Stripes Motion
+        for (const s of groundStripes) {
+          s.position.z += currentSpeed;
+          if (s.position.z > 14) s.position.z -= 144;
+        }
+
+        // Smooth Lane Transition
+        const targetX = currentLane * LANE_WIDTH;
+        playerGroup.position.x += (targetX - playerGroup.position.x) * 0.24;
+
+        // Jump & Slide Physics
+        if (isJumping) {
+          playerGroup.position.y += velocityY;
+          velocityY -= 0.019;
+          if (playerGroup.position.y <= 0) {
+            playerGroup.position.y = 0;
+            isJumping = false;
+            velocityY = 0;
+          }
+        }
+
+        if (isSliding) {
+          slideTimer -= 1;
+          playerGroup.scale.y = 0.48;
+          if (slideTimer <= 0) {
+            isSliding = false;
+            playerGroup.scale.y = 1;
+          }
+        } else {
+          playerGroup.scale.y = 1;
+        }
+
+        // Running Limbs Animation
+        runCycle += currentSpeed * 0.45;
+        leftLeg.rotation.x = Math.sin(runCycle) * 0.85;
+        rightLeg.rotation.x = -Math.sin(runCycle) * 0.85;
+        leftArm.rotation.x = -Math.sin(runCycle) * 0.75;
+        rightArm.rotation.x = Math.sin(runCycle) * 0.75;
+
+        // AI Auto-Pilot Check
+        runAIAssistLogic();
+
+        // Spawn Obstacles & Coins
+        spawnCooldown -= currentSpeed;
+        if (spawnCooldown <= 0) {
+          spawnRowEntities();
+          spawnCooldown = 22 + Math.random() * 10;
+        }
+
+        // Update & Check Obstacles
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const obs = obstacles[i];
+          obs.mesh.position.z += currentSpeed;
+
+          const dz = Math.abs(obs.mesh.position.z - playerGroup.position.z);
+          const dx = Math.abs(obs.mesh.position.x - playerGroup.position.x);
+          const hitDepth = obs.type === "train" ? 2.7 : 0.65;
+
+          if (dz < hitDepth && dx < 1.05) {
+            const pY = playerGroup.position.y;
+            let collided = false;
+            if (obs.type === "train" && pY < 2.2) collided = true;
+            if (obs.type === "low" && pY < 0.85) collided = true;
+            if (obs.type === "high" && !isSliding && pY < 2.4) collided = true;
+
+            if (collided) {
+              triggerGameOver();
+              break;
+            }
+          }
+
+          if (obs.mesh.position.z > 14) {
+            scene.remove(obs.mesh);
+            obstacles.splice(i, 1);
+          }
+        }
+
+        // Update & Collect Coins
+        for (let i = coinsList.length - 1; i >= 0; i--) {
+          const c = coinsList[i];
+          c.mesh.position.z += currentSpeed;
+          c.mesh.rotation.z += 0.08;
+
+          const dist = Math.hypot(
+            c.mesh.position.x - playerGroup.position.x,
+            c.mesh.position.y - (playerGroup.position.y + 1.1),
+            c.mesh.position.z - playerGroup.position.z
+          );
+
+          if (dist < 1.35) {
+            roundCoins += 1;
+            updateMissionProgress("coins", roundCoins, false);
+            playSFX("coin");
+            scene.remove(c.mesh);
+            coinsList.splice(i, 1);
+            continue;
+          }
+
+          if (c.mesh.position.z > 14) {
+            scene.remove(c.mesh);
+            coinsList.splice(i, 1);
+          }
+        }
+      } else if (playerGroup) {
+        // Idle breathing animation before start
+        runCycle += 0.04;
+        playerGroup.position.y = Math.abs(Math.sin(runCycle)) * 0.12;
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    window.onload = function () {
+      initThreeEngine();
+      updateTopBarStats();
+      renderMissions();
+      animateGameLoop();
+    };
+  </script>
+</body>
+</html>
